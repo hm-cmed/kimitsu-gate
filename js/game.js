@@ -2,6 +2,10 @@
 const $=s=>document.querySelector(s),app=$('#app'),LIMIT=45;
 const MET=['処分なし','厳重注意','戒告','減給','停職','懲戒免職'],metIx=v=>v<=0?0:v<=2?1:v<=5?2:v<=8?3:v<=13?4:5;
 const RANK=[[1500,'機密ゲート長官'],[1200,'主任検査官'],[850,'検査官'],[450,'見習い検査官'],[-1,'研修センター送り']];
+/* 2つのパターン。fixedの基準は、題材が最も多い基準D */
+const MODES={tour:{name:'基準めぐり',lead:'基準がA→Eと変わる',text:'5つのゲートで基準が次々に変わる。同じ種類の情報でも正解が変わるので、思い込みが通用しない。'},fixed:{name:'基準固定',lead:'1つの基準で12問',text:'最初に覚えた基準Dで最後まで判定する。紛らわしい情報の線引きを、正確に見分ける力を試す。'}};
+let mode=location.hash==='#fixed'?'fixed':'tour';
+const bestKey=m=>m==='fixed'?'kg-best-fixed':'kg-best';
 let st,timer,left,openedAt,mute=false,ac;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const yen=n=>n>=1e8?(n/1e8).toFixed(n%1e8?1:0)+'億円':n>=1e4?Math.round(n/1e4).toLocaleString()+'万円':n.toLocaleString()+'円';
@@ -17,26 +21,27 @@ function build(c){
 }
 function deck(){
  const of=i=>shuf(CASES.filter(c=>c.inst===i));
+ if(mode==='fixed'){const d=of('D'),n=[1,2,4,5];return shuf(n.flatMap((k,lv)=>d.filter(c=>c.lv===lv).slice(0,k))).map(build)}
  /* 基準Dは区分4を2問、区分3と低区分を1問ずつ。ほかは2問ずつ、難度が偏らないよう区分の違う組にする */
  const d=of('D'),t=(f,n)=>d.filter(f).slice(0,n),D=shuf([...t(c=>c.lv===3,2),...t(c=>c.lv===2,1),...t(c=>c.lv<2,1)]);
  const two=i=>{const a=of(i);return[a[0],a.find(c=>c.lv!==a[0].lv)]};
  return [...two('A'),...two('B'),...two('C'),...D,...two('E')].map(build);
 }
 function home(){
- clearInterval(timer);const best=get('kg-best');
+ clearInterval(timer);
  app.innerHTML=`<section class="home"><video src="media/intro.mp4" poster="media/poster.jpg" controls playsinline preload="metadata" aria-label="オープニング動画。ラッコの検査官が、患者情報をAIに渡して漏えいを起こす"></video>
  <div><h1>機密ゲート24時</h1><p>検査場に流れてくる医療と教育の情報を、機密度で仕分ける。そのうえで、クラウドに置けるか、学習オフの生成AIに入れてよいかを判定する。</p>
+ <fieldset class="modes"><legend>パターンを選ぶ</legend>${Object.entries(MODES).map(([k,m])=>`<label><input type="radio" name="mode" value="${k}" ${k===mode?'checked':''}><span><b>${m.name}</b><em>${m.lead}</em>${m.text}${get(bestKey(k))?`<i>最高得点 ${(+get(bestKey(k))).toLocaleString()}点</i>`:''}</span></label>`).join('')}</fieldset>
  <div class="row"><button class="btn red" id="go">検査を始める（12問・約10分）</button><button class="btn alt" id="pr">練習する（時間制限なし）</button></div>
- ${best?`<p><b>この端末の最高得点：${(+best).toLocaleString()}点</b></p>`:''}
- <p class="note">入力した内容はどこにも送信されません。5つの基準A〜Eは、公開されている指針を参考に作った架空の例です。基準ごとに正解が変わり、後ろほど厳しくなります。実際の業務では、必ずご自身の所属先の規程を確認してください。</p><button class="link" id="src">賠償・処分の表示の根拠</button></div></section>`;
- $('#go').onclick=()=>start(false);$('#pr').onclick=()=>start(true);$('#src').onclick=showSrc;
+ <p class="note">入力した内容はどこにも送信されません。5つの基準A〜Eは、公開されている指針を参考に作った架空の例です。実際の業務では、必ずご自身の所属先の規程を確認してください。</p><button class="link" id="src">賠償・処分の表示の根拠</button></div></section>`;
+ document.querySelectorAll('[name=mode]').forEach(e=>e.onchange=()=>{mode=e.value;history.replaceState(null,'','#'+mode)});$('#go').onclick=()=>start(false);$('#pr').onclick=()=>start(true);$('#src').onclick=showSrc;
 }
 function showSrc(){dlg(`<h2>賠償・処分の表示の根拠</h2><ul><li>賠償額は、ゲーム上の人数に、過去の裁判例の1人あたり認容額（慰謝料と弁護士費用）を掛けた試算です。住民台帳の流出で15,000円、エステ会社の顧客の身体情報などの流出で35,000円の例があります。医療情報の相場ではなく、実際の額は事案で大きく変わります。</li><li>入試、発明、業務情報の金額は、ゲーム用の仮定額です。</li><li>${JOB}大学や病院では、それぞれの就業規則が適用されます。</li><li>法人は、個人情報保護法違反で1億円以下の罰金を科されることがあります（同法184条）。</li><li>結果画面の処分は、違反の重さを足し合わせたゲーム内の演出です。</li></ul><p><a href="https://www.ppc.go.jp/all_faq_index/faq1-q11-1/">個人情報保護委員会の罰則FAQ</a>、<a href="https://www.jinji.go.jp/seisaku/kisoku/tsuuchi/12_choukai/1202000_H12shokushoku68.html">人事院の懲戒処分の指針</a>、<a href="https://www.mc-law.jp/kigyohomu/9055">裁判例の解説</a></p>`)}
 function dlg(h){$('#bookbody').innerHTML=`<div class="book">${h}</div>`;$('#book').showModal();$('#book').scrollTop=0}
-function start(practice){st={practice,deck:deck(),i:0,score:0,dmg:0,sev:0,log:[],marks:[]};brief()}
+function start(practice){st={practice,mode,deck:deck(),i:0,score:0,dmg:0,sev:0,log:[],marks:[]};brief()}
 function brief(){
  const c=st.deck[st.i],r=RULES[c.inst];
- app.innerHTML=`<section class="gatecard"><div class="brief"><svg viewBox="-4 -8 204 258" aria-hidden="true">${Art.otter(92,244,1.12,{mood:'happy',armR:[62,-120]})}</svg><div><h2>${r.place}：${r.name}</h2><p><b>${r.tag}</b></p><p>${r.intro}</p><p><b>この基準で判定します。</b>検査中に規程を開き直すと、1問につき15点減ります。</p></div></div>
+ app.innerHTML=`<section class="gatecard"><div class="brief"><svg viewBox="-4 -8 204 258" aria-hidden="true">${Art.otter(92,244,1.12,{mood:'happy',armR:[62,-120]})}</svg><div><h2>${st.mode==='fixed'?'基準固定':r.place}：${r.name}</h2><p><b>${r.tag}</b></p><p>${r.intro}</p><p><b>${st.mode==='fixed'?'12問すべて、この基準で判定します。':'この基準で判定します。'}</b>検査中に規程を開き直すと、1問につき15点減ります。</p></div></div>
  <div class="book">${r.book}</div><p></p><button class="btn red" id="ok">覚えた。検査へ</button>
  ${st.i?'':`<details><summary>採点のしかた</summary><p>1問の基本点は100点（機密度40点、保管とAIなどの判断が各30点）。全問正解なら、残り時間で最大20点を加算。「自信あり」で出すと、全問正解で＋30点、1つでも誤ると−30点。止めるべき情報を通すと、さらに−20点。</p></details>`}</section>`;
  $('#ok').onclick=ask;scrollTo(0,0);
@@ -89,16 +94,16 @@ function result(){
  const cnt=g=>flat.filter(f=>f[1]===g).length,low=L.filter(l=>l.lv!==null&&l.lv<l.c.lv).length;
  const lk=cnt('leak'),cd=cnt('cond'),ov=cnt('over'),mx=Math.max(lk*1.5,cd,ov);
  const type=!mx?'抜けのない判定でした。':mx===lk*1.5?'「うっかり通過」型。便利さより先に、情報の種類と使うサービスの組み合わせを確かめましょう。':mx===cd?'「条件読み飛ばし」型。可否だけでなく、許可・研修・範囲の条件まで見るのが次の一歩です。':'「止めすぎ」型。安全ですが、使ってよい場面まで止めると、無断利用を招くこともあります。';
- const best=+get('kg-best')||0;if(!st.practice&&st.score>best)put('kg-best',st.score);
+ const best=+get(bestKey(st.mode))||0;if(!st.practice&&st.score>best)put(bestKey(st.mode),st.score);
  const img=ix===5?'dismissed':st.score>=1200&&ix<2?'fanfare':ix>=3?'leak':st.score>=850?'clear':'procedure';(img==='fanfare'?SND.fan:ix>=3?SND.leak:SND.clear)();
  const wrong=L.filter(l=>!l.all);
- app.innerHTML=`<section class="res"><img src="media/${img}.gif" alt="" width="480" height="270"><div><h1>${ix===5?'懲戒免職……':rank}</h1><div class="d big">${st.score.toLocaleString()}点</div><p>${st.practice?'練習の結果です。':st.score>best?'この端末の最高得点を更新しました。':`この端末の最高得点は${best.toLocaleString()}点です。`}満点は1,800点。</p><p>${type}${low?`　機密度の過小評価は${low}件。`:''}</p></div></section>
+ app.innerHTML=`<section class="res"><img src="media/${img}.gif" alt="" width="480" height="270"><div><h1>${ix===5?'懲戒免職……':rank}</h1><div class="d big">${st.score.toLocaleString()}点</div><p>${st.practice?'練習の結果です。':st.score>best?MODES[st.mode].name+'の最高得点を更新しました。':`${MODES[st.mode].name}の最高得点は${best.toLocaleString()}点です。`}満点は1,800点。</p><p>${type}${low?`　機密度の過小評価は${low}件。`:''}</p></div></section>
  <div class="facts"><div><span>賠償の試算</span><b>${st.dmg?yen(st.dmg):'0円'}</b></div><div><span>ゲーム内の処分</span><b>${MET[ix]}</b></div><div><span>機密度の正解</span><b>${lv}／12</b></div><div><span>保管｜AIの正解</span><b>${rate('cloud')}｜${rate('ai')}</b></div></div>
- <div class="row"><button class="btn red" id="ag">もう一度（問題が入れ替わります）</button><button class="btn alt" id="cp">結果をコピー</button><button class="link" id="hm">表紙に戻る</button><button class="link" id="src">金額と処分の根拠</button></div>
+ <div class="row"><button class="btn red" id="ag">もう一度（問題が入れ替わります）</button><button class="btn alt" id="ot">「${MODES[st.mode==='fixed'?'tour':'fixed'].name}」に挑戦</button><button class="btn alt" id="cp">結果をコピー</button><button class="link" id="hm">表紙に戻る</button><button class="link" id="src">金額と処分の根拠</button></div>
  <section class="review"><h2>${wrong.length?'見直す情報':'全問正解。見直しはありません'}</h2><ul>${wrong.map(l=>{const r=RULES[l.c.inst];return `<li><b>${l.c.title}</b>（${r.name}：${r.levels[l.c.lv]}）<br>${l.lvok?'':l.c.why+'<br>'}${l.c.sv.filter((s,i)=>l.gs[i]!=='ok').map(s=>`${s.label}：<b>${s.opts[s.ans]}</b>。${s.why}`).join('<br>')}</li>`}).join('')}</ul>
  <p class="note">ここでの正解は、学習用に作った架空の基準によるものです。ご自身の所属先の規程と、最新の版を必ず確認してください。</p></section>`;
- $('#ag').onclick=()=>start(st.practice);$('#hm').onclick=home;$('#src').onclick=showSrc;
- $('#cp').onclick=async e=>{const t=`機密ゲート24時：${st.score}点（${rank}）／機密度 ${lv}/12／賠償の試算 ${st.dmg?yen(st.dmg):'0円'}／処分 ${MET[ix]}${st.practice?'／練習':''}`;try{await navigator.clipboard.writeText(t);e.target.textContent='コピーしました'}catch{dlg(`<p>${t}</p>`)}};scrollTo(0,0);
+ $('#ag').onclick=()=>start(st.practice);$('#ot').onclick=()=>{mode=st.mode==='fixed'?'tour':'fixed';history.replaceState(null,'','#'+mode);start(st.practice)};$('#hm').onclick=home;$('#src').onclick=showSrc;
+ $('#cp').onclick=async e=>{const t=`機密ゲート24時【${MODES[st.mode].name}】${st.score}点（${rank}）／機密度 ${lv}/12／賠償の試算 ${st.dmg?yen(st.dmg):'0円'}／処分 ${MET[ix]}${st.practice?'／練習':''}`;try{await navigator.clipboard.writeText(t);e.target.textContent='コピーしました'}catch{dlg(`<p>${t}</p>`)}};scrollTo(0,0);
 }
 home();
 })();
