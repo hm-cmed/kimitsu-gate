@@ -40,12 +40,12 @@ function home(){
  <fieldset class="stds" ${mode==='fixed'?'':'hidden'}><legend>固定する基準を選ぶ</legend>${Object.entries(RULES).map(([k,r])=>`<label><input type="radio" name="std" value="${k}" ${k===std?'checked':''}><span><b>${k}</b>${r.tag}<small>${r.levels.length}段階</small></span></label>`).join('')}</fieldset>
  <p id="bs"></p>
  <div class="row"><button class="btn red" id="go">検査を始める（12問・約10分）</button><button class="btn alt" id="pr">練習する（時間制限なし）</button></div>
- <p class="note">入力した内容はどこにも送信されません。5つの基準A〜Eは、公開されている指針を参考に作った架空の例です。実際の業務では、必ずご自身の所属先の規程を確認してください。</p><button class="link" id="src">賠償・処分の表示の根拠</button></div></section>`;
+ <p class="note">入力した内容はどこにも送信されません。5つの基準A〜Eは、公開されている指針を参考に作った架空の例です。実際の業務では、必ずご自身の所属先の規程を確認してください。</p><button class="link" id="src">賠償・処分の表示の根拠</button> <a class="link" href="../">入口に戻る</a></div></section>`;
  const bs=()=>{const b=get(bestKey(mode,std));$('#bs').textContent=b?`${mode==='fixed'?'基準'+std+'固定':'基準めぐり'}の最高得点：${(+b).toLocaleString()}点`:''};bs();
  document.querySelectorAll('[name=mode]').forEach(e=>e.onchange=()=>{mode=e.value;$('.stds').hidden=mode!=='fixed';setHash();bs()});
  document.querySelectorAll('[name=std]').forEach(e=>e.onchange=()=>{std=e.value;setHash();bs()});$('#go').onclick=()=>start(false);$('#pr').onclick=()=>start(true);$('#src').onclick=showSrc;
 }
-function showSrc(){dlg(`<h2>賠償・処分の表示の根拠</h2><ul><li>賠償額は、ゲーム上の人数に、過去の裁判例の1人あたり認容額（慰謝料と弁護士費用）を掛けた試算です。住民台帳の流出で15,000円、エステ会社の顧客の身体情報などの流出で35,000円の例があります。医療情報の相場ではなく、実際の額は事案で大きく変わります。</li><li>入試、発明、業務情報の金額は、ゲーム用の仮定額です。</li><li>${JOB}大学や病院では、それぞれの就業規則が適用されます。</li><li>法人は、個人情報保護法違反で1億円以下の罰金を科されることがあります（同法184条）。</li><li>結果画面の処分は、違反の重さを足し合わせたゲーム内の演出です。</li></ul><p><a href="https://www.ppc.go.jp/all_faq_index/faq1-q11-1/">個人情報保護委員会の罰則FAQ</a>、<a href="https://www.jinji.go.jp/seisaku/kisoku/tsuuchi/12_choukai/1202000_H12shokushoku68.html">人事院の懲戒処分の指針</a>、<a href="https://www.mc-law.jp/kigyohomu/9055">裁判例の解説</a></p>`)}
+function showSrc(){dlg(`<h2>賠償・処分の表示の根拠</h2><ul><li>賠償額は、ゲーム上の人数に、過去の裁判例の1人あたり認容額（慰謝料と弁護士費用）を掛けた試算です。住民台帳の流出で15,000円、エステ会社の顧客の身体情報などの流出で35,000円の例があります。患者情報では、病状の漏えいで110万円、カルテ情報の入ったPCの盗難で30万円と、1人あたりの額がずっと高い例もあります。実際の額は事案で大きく変わります。</li><li>入試、発明、業務情報の金額は、ゲーム用の仮定額です。</li><li>${JOB}大学や病院では、それぞれの就業規則が適用されます。</li><li>法人は、個人情報保護法違反で1億円以下の罰金を科されることがあります（同法184条）。</li><li>結果画面の処分は、違反の重さを足し合わせたゲーム内の演出です。</li></ul><p><a href="https://www.ppc.go.jp/all_faq_index/faq1-q11-1/">個人情報保護委員会の罰則FAQ</a>、<a href="https://www.jinji.go.jp/seisaku/kisoku/tsuuchi/12_choukai/1202000_H12shokushoku68.html">人事院の懲戒処分の指針</a>、<a href="https://www.mc-law.jp/kigyohomu/9055">裁判例の解説</a>、<a href="https://fukuzaki-law.jp/iryouhoumu/65/">患者情報の裁判例</a></p>`)}
 function dlg(h){$('#bookbody').innerHTML=`<div class="book">${h}</div>`;$('#book').showModal();$('#book').scrollTop=0}
 function start(practice){st={practice,mode,std,deck:deck(),i:0,score:0,dmg:0,sev:0,log:[],marks:[]};brief()}
 function brief(){

@@ -1,10 +1,50 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>機密ゲート24時</title><meta name="description" content="その情報、クラウドに置ける？ 生成AIに入れてよい？ 医療人のための10分判定ゲーム">
-<meta property="og:title" content="機密ゲート24時"><meta property="og:image" content="media/poster.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231f2e5a'/><path d='M8 27V11q0-5 8-5t8 5v16' fill='none' stroke='%23ffc928' stroke-width='4'/></svg>">
+<title>その情報、入れて大丈夫？</title><meta name="description" content="医療と教育の情報の機密度、クラウド、生成AIの扱いを、2つのゲームで練習する入口">
+<meta property="og:title" content="その情報、入れて大丈夫？"><meta property="og:image" content="gate/media/poster.jpg">
+<script>/* 以前配布したURL（#tour、#fixed-B など）は、機密ゲート24時へ送る */
+if(/^#(tour|fixed(-[A-E])?)$/.test(location.hash))location.replace('gate/'+location.hash)</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231f2e5a'/><path d='M9 27V8h14v19' fill='none' stroke='%23ffc928' stroke-width='3'/><circle cx='19' cy='18' r='2' fill='%23ffc928'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css"></head><body>
-<main id="app"></main>
-<dialog id="book"><div id="bookbody"></div><form method="dialog"><button class="btn">閉じて検査に戻る</button></form></dialog>
-<noscript>このゲームにはJavaScriptが必要です。</noscript>
-<script src="js/art.js"></script><script src="js/data.js"></script><script src="js/game.js"></script></body></html>
+<style>
+:root{--ink:#1c2a44;--wall:#d5e3e4;--rail:#8fb0b3;--floor:#a9bfc1}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--wall);color:var(--ink);font:16px/1.75 "BIZ UDPGothic","BIZ UDPゴシック","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+h1 span{display:inline-block}
+header{max-width:1080px;width:100%;margin:0 auto;padding:36px 24px 26px}
+h1{font:400 clamp(30px,4.6vw,54px)/1.25 "Dela Gothic One","BIZ UDPGothic",sans-serif;margin:0 0 8px}header p{margin:0;max-width:42em}
+/* 廊下に扉が並ぶ。扉を増やすときは .door を1つ足す */
+main{flex:1;background:linear-gradient(var(--wall) 0 330px,var(--rail) 330px 342px,#e7efef 342px 452px,var(--floor) 452px)}
+.hall{max-width:1080px;margin:0 auto;padding:0 24px 44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 48px}
+.door{position:relative;display:flex;flex-direction:column}
+.frame{height:452px;border:14px solid #5d7376;border-bottom:0;perspective:1300px;position:relative;overflow:hidden;background:var(--room)}
+.frame>svg{position:absolute;inset:0;width:100%;height:100%}
+.leaf{position:absolute;inset:0;transform-origin:left;transform:rotateY(-58deg);transition:transform .7s cubic-bezier(.3,.7,.2,1);background:var(--leaf);border:3px solid #0003}
+.leaf::before{content:"";position:absolute;left:18%;right:18%;top:9%;height:38%;background:#ffffff40;border:5px solid #0002}
+.leaf::after{content:"";position:absolute;right:20px;top:54%;width:14px;height:62px;border-radius:7px;background:#f3f3ee;box-shadow:0 3px 0 #0004}
+.door:hover .leaf,.door:focus-within .leaf{transform:rotateY(-84deg)}
+.info{background:#fff;padding:20px 22px 24px;flex:1;display:flex;flex-direction:column;border-top:6px solid var(--leaf)}
+h2{font-size:25px;line-height:1.35;margin:0 0 4px}.info p{margin:0 0 12px}
+dl{display:grid;grid-template-columns:5.5em 1fr;gap:5px 10px;margin:0 0 20px;font-size:15px;line-height:1.6}dt{font-weight:700}dd{margin:0}
+.go{margin-top:auto;display:block;text-align:center;background:var(--btn);color:#fff;font-weight:700;font-size:17px;text-decoration:none;padding:14px 12px;border-radius:6px}
+.go::after{content:"";position:absolute;inset:0}.go:focus-visible{outline:4px solid #0a62c4;outline-offset:3px}.door:hover .go{text-decoration:underline;text-underline-offset:4px}
+.a{--room:#ffc928;--leaf:#1f2e5a;--btn:#c81e35}.b{--room:#0f172a;--leaf:#0284c7;--btn:#0369a1}
+footer{background:var(--floor)}footer p{max-width:1080px;margin:0 auto;padding:0 24px 32px;font-size:14px;line-height:1.7}
+@media(max-width:700px){header{padding:26px 16px 18px}main{background:var(--wall)}.hall{padding:0 16px 28px}.frame{height:230px;border-width:10px;border-bottom:0}footer p{padding:20px 16px 28px}}
+@media(prefers-reduced-motion:reduce){.leaf{transition:none}}
+</style></head><body>
+<header><h1><span>その情報、</span><span>入れて大丈夫？</span></h1><p>クラウドに置けるか、生成AIに入れてよいか。医療と教育の現場にある情報で、見分ける練習ができます。扉は2つ。好きなほうからどうぞ。</p></header>
+<main><div class="hall">
+<article class="door a"><div class="frame" aria-hidden="true"><svg id="otter" viewBox="0 0 440 440" preserveAspectRatio="xMidYMax slice"></svg><div class="leaf"></div></div>
+<div class="info"><h2>機密ゲート24時</h2><p>ラッコの検査官と、ベルトを流れてくる情報を仕分ける。</p>
+<dl><dt>雰囲気</dt><dd>動画とGIFで進む、コミカルな検査場</dd><dt>問題</dt><dd>90問から毎回12問（1問45秒）</dd><dt>基準</dt><dd>5つ。順にめぐるか、1つに固定</dd><dt>向く人</dt><dd>くり返し練習したい、所属先が変わる</dd></dl>
+<a class="go" href="gate/">機密ゲート24時に入る</a></div></article>
+<article class="door b"><div class="frame" aria-hidden="true"><svg viewBox="0 0 440 440" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+<g fill="none" stroke="#334155" stroke-width="2"><path d="M0 360h440M0 400h440M220 330L60 440M220 330l160 110M220 330v110"/></g>
+<path d="M290 96l104 40v98c0 66-48 104-104 126c-56-22-104-60-104-126v-98z" fill="url(#g)"/><path d="M274 156h32v44h44v32h-44v44h-32v-44h-44v-32h44z" fill="#fff"/>
+<g><rect x="224" y="34" width="22" height="12" fill="#facc15" transform="rotate(24 235 40)"/><rect x="330" y="52" width="22" height="12" fill="#f472b6" transform="rotate(-30 341 58)"/><rect x="396" y="86" width="22" height="12" fill="#22c55e" transform="rotate(50 407 92)"/><rect x="190" y="84" width="22" height="12" fill="#fb923c" transform="rotate(-18 201 90)"/><rect x="284" y="24" width="22" height="12" fill="#38bdf8" transform="rotate(70 295 30)"/></g></svg><div class="leaf"></div></div>
+<div class="info"><h2>メディカルAIセキュリティ検定</h2><p>10のケースを連続正解でつなぎ、SからDのランクを取る。</p>
+<dl><dt>雰囲気</dt><dd>コンボと紙吹雪で盛り上がる検定</dd><dt>問題</dt><dd>決まった10ケース（1問60秒）</dd><dt>基準</dt><dd>4つから1つ選ぶ</dd><dt>向く人</dt><dd>同じ事例で基準の違いを比べたい、全員同じ問題で競いたい</dd></dl>
+<a class="go" href="kentei/">検定を受ける</a></div></article>
+</div></main>
+<footer><p>どちらも1回10分ほど。出てくる基準はすべて学習用に作った架空の例です。答えた内容はどこにも送信しません。実際の業務では、所属先の規程を確認してください。</p></footer>
+<script src="gate/js/art.js"></script><script>document.getElementById('otter').innerHTML=Art.otter(296,424,1.72,{mood:'happy',armR:[74,-128]})</script>
+</body></html>

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>メディカルAIセキュリティ検定｜機密度×クラウド×生成AIジャッジゲーム</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --primary: #38bdf8;
+    --primary-dark: #0284c7;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #a855f7;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #172554 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  #confettiCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 999;
+  }
+  .emergency-flash {
+    animation: flashRed 0.45s ease-in-out 3, shake 0.45s ease-in-out 2;
+  }
+  @keyframes flashRed {
+    0%, 100% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+    50% { box-shadow: inset 0 0 120px 30px rgba(239,68,68,0.65); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.06); opacity: 1; }
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 14px; background: rgba(30,41,59,0.85); border: 1px solid var(--border);
+    border-radius: var(--radius); backdrop-filter: blur(8px); margin-bottom: 16px;
+  }
+  .brand { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .brand-badge {
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    color: #fff; font-size: 0.72rem; padding: 3px 8px; border-radius: 999px;
+  }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-ghost {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 999px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+  }
+  .btn-ghost:hover { border-color: var(--primary); }
+  .card {
+    background: rgba(30,41,59,0.92); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  .hidden { display: none !important; }
+
+  /* Start Screen */
+  .hero {
+    display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 20px; align-items: center;
+    margin-bottom: 20px;
+  }
+  .hero h1 { font-size: 1.65rem; line-height: 1.3; margin-bottom: 10px; }
+  .hero h1 span { color: var(--primary); }
+  .hero p { color: var(--muted); font-size: 0.93rem; margin-bottom: 12px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 0.76rem; padding: 4px 10px; border-radius: 999px;
+    background: rgba(56,189,248,0.14); color: var(--primary); border: 1px solid rgba(56,189,248,0.3);
+    font-weight: 700;
+  }
+  .media-stage {
+    background: linear-gradient(145deg, #0b132b, #1c2541);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; text-align: center; min-height: 190px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .media-stage img, .media-stage video {
+    max-width: 100%; max-height: 210px; border-radius: 10px; object-fit: cover;
+  }
+  .svg-float { animation: floatY 3s ease-in-out infinite; }
+  .std-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0 18px;
+  }
+  .std-card {
+    background: var(--surface-2); border: 2px solid var(--border); border-radius: 12px;
+    padding: 14px; cursor: pointer; text-align: left; color: var(--text); transition: 0.18s;
+  }
+  .std-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .std-card.selected {
+    border-color: var(--primary); background: rgba(56,189,248,0.12);
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.25);
+  }
+  .std-title { font-weight: 800; font-size: 0.98rem; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .std-badge { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; background: var(--primary-dark); color: #fff; }
+  .std-desc { font-size: 0.81rem; color: var(--muted); }
+  .row-controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .input-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .input-group input, .input-group select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; border: none;
+    padding: 12px 26px; border-radius: 12px; font-size: 1rem; font-weight: 800;
+    cursor: pointer; box-shadow: 0 8px 20px rgba(14,165,233,0.35); transition: 0.18s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* HUD */
+  .hud {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .hud-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; text-align: center;
+  }
+  .hud-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+  .hud-val { font-size: 1.25rem; font-weight: 900; margin-top: 2px; }
+  .hud-val.danger { color: var(--danger); animation: pulseGlow 0.7s infinite; }
+  .progress-wrap { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--ok)); width: 0%; transition: width 0.35s; }
+
+  /* Quiz Case */
+  .case-grid { display: grid; grid-template-columns: 0.85fr 1.35fr; gap: 16px; margin-bottom: 16px; }
+  .case-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .pill { font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); }
+  .pill-std { background: rgba(168,85,247,0.2); border-color: rgba(168,85,247,0.5); color: #e9d5ff; }
+  .case-title { font-size: 1.22rem; font-weight: 800; margin-bottom: 8px; }
+  .case-body { font-size: 0.93rem; color: #e2e8f0; margin-bottom: 12px; }
+  .target-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: rgba(15,23,42,0.75); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+  }
+  .target-item { font-size: 0.82rem; }
+  .target-item strong { display: block; color: var(--primary); font-size: 0.74rem; margin-bottom: 2px; }
+
+  /* 3-Step Choice Panel */
+  .step-block {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 14px; margin-bottom: 12px;
+  }
+  .step-head { font-weight: 800; font-size: 0.92rem; margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; }
+  .step-num { background: var(--primary-dark); color: #fff; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .opt-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .opt-btn {
+    background: var(--surface); color: var(--text); border: 2px solid var(--border);
+    border-radius: 10px; padding: 10px 10px; font-size: 0.86rem; font-weight: 700;
+    cursor: pointer; text-align: center; transition: 0.15s;
+  }
+  .opt-btn:hover { border-color: var(--primary); }
+  .opt-btn.active { border-color: var(--primary); background: rgba(56,189,248,0.2); color: #fff; }
+  .opt-btn.active-allow { border-color: var(--ok); background: rgba(34,197,94,0.22); }
+  .opt-btn.active-cond { border-color: var(--warn); background: rgba(245,158,11,0.22); }
+  .opt-btn.active-deny { border-color: var(--danger); background: rgba(239,68,68,0.24); }
+  .opt-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
+
+  /* Feedback & Penalty Modal/Card */
+  .feedback-card {
+    margin-top: 16px; border-radius: var(--radius); padding: 18px;
+    border: 2px solid var(--border); background: #0b1220;
+  }
+  .feedback-card.is-perfect { border-color: var(--ok); background: rgba(20,83,45,0.28); }
+  .feedback-card.is-partial { border-color: var(--warn); background: rgba(120,53,15,0.28); }
+  .feedback-card.is-leak { border-color: var(--danger); background: rgba(127,29,29,0.38); }
+  .fb-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .fb-title { font-size: 1.2rem; font-weight: 900; }
+  .fb-score { font-size: 1.15rem; font-weight: 900; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,0.35); }
+  .fb-grid { display: grid; grid-template-columns: 0.75fr 1.25fr; gap: 14px; align-items: start; margin-bottom: 12px; }
+  .ans-compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .ans-cell { background: rgba(15,23,42,0.75); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; }
+  .ans-cell.ok { border-color: var(--ok); }
+  .ans-cell.ng { border-color: var(--danger); }
+  .penalty-box {
+    background: linear-gradient(135deg, rgba(153,27,27,0.85), rgba(69,10,10,0.92));
+    border: 2px solid var(--danger); border-radius: 12px; padding: 14px; margin-top: 10px;
+  }
+  .penalty-box h4 { color: #fecaca; font-size: 0.98rem; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .penalty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pen-item { background: rgba(0,0,0,0.35); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; }
+  .pen-item strong { display: block; color: #fca5a5; font-size: 0.73rem; margin-bottom: 2px; }
+  .rule-exp { font-size: 0.88rem; color: #e2e8f0; background: rgba(15,23,42,0.65); padding: 11px 13px; border-radius: 10px; border-left: 4px solid var(--primary); }
+
+  /* Result Screen */
+  .result-hero {
+    display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 18px; align-items: center;
+    margin-bottom: 18px;
+  }
+  .rank-badge {
+    font-size: 3.4rem; font-weight: 900; line-height: 1;
+    background: linear-gradient(135deg, #fde047, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-card .val { font-size: 1.3rem; font-weight: 900; margin-top: 4px; }
+  .review-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 18px; max-height: 300px; overflow-y: auto; }
+  .review-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--surface-2); border-left: 4px solid var(--ok); padding: 9px 12px; border-radius: 8px; font-size: 0.84rem;
+  }
+  .review-row.leak { border-left-color: var(--danger); }
+  .review-row.partial { border-left-color: var(--warn); }
+
+  /* Reference Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.82); z-index: 900;
+    display: flex; justify-content: center; align-items: center; padding: 14px;
+  }
+  .modal-body {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    max-width: 780px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px;
+  }
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 10px; }
+  .ref-table th, .ref-table td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
+  .ref-table th { background: var(--surface-2); }
+
+  @media (max-width: 760px) {
+    .hero, .case-grid, .fb-grid, .result-hero { grid-template-columns: 1fr; }
+    .std-grid, .hud, .stat-grid, .ans-compare, .penalty-grid, .target-box { grid-template-columns: 1fr 1fr; }
+  }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  @media (max-width: 760px) { .topbar { flex-wrap: wrap; } .top-actions { flex-wrap: wrap; } .hud-val { font-size: 1.05rem; } .ans-compare, .penalty-grid { grid-template-columns: 1fr; } .ref-table { display: block; overflow-x: auto; } }
+  @media (max-width: 480px) { .std-grid { grid-template-columns: 1fr; } #step2Opts, #step3Opts { grid-template-columns: repeat(3, 1fr); } .ref-table th, .ref-table td { min-width: 84px; } .std-badge, .brand-badge, .btn-ghost { white-space: nowrap; } }
+  @media (prefers-reduced-motion: reduce) { *, .emergency-flash { animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span>🏥 メディカルAIセキュリティ検定</span>
+      <span class="brand-badge">10分ゲーム版</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn-ghost" href="../" style="text-decoration:none">🚪 入口へ</a>
+      <button class="btn-ghost" id="btnRef">📋 選択基準の早見表</button>
+      <button class="btn-ghost" id="btnMute">🔊 効果音 ON</button>
+    </div>
+  </header>
+
+  <!-- START SCREEN -->
+  <section id="screenStart" class="card">
+    <div class="hero">
+      <div>
+        <h1>そのデータ、<span>クラウド</span>と<span>学習オフAI</span>に入れて大丈夫？</h1>
+        <p>医療人育成機関・病院のリアルな機密情報10ケースを約10分でジャッジ！誤って禁止操作を許可すると<strong>「情報漏洩インシデント」</strong>が発動し、想定賠償額や懲戒処分の可能性が表示されます。</p>
+        <div class="hero-tags">
+          <span class="tag">全10問 / 約10分</span>
+          <span class="tag">即座に点数化・S〜Dランク</span>
+          <span class="tag">4つの基準から選べる</span>
+          <span class="tag">コンボで高得点</span>
+        </div>
+      </div>
+      <div class="media-stage" id="startMediaStage"></div>
+    </div>
+
+    <h3 style="font-size:0.98rem; margin-bottom:6px;">1. 判定に使うセキュリティ基準を選択してください</h3>
+    <div class="std-grid" id="stdSelector"></div>
+
+    <div class="row-controls">
+      <div class="input-group">
+        <label style="font-size:0.85rem; color:var(--muted);">プレイヤー名 / 職種:</label>
+        <input type="text" id="playerName" placeholder="例: 研修医 山田" maxlength="20">
+        <select id="playerRole">
+          <option value="医師・研修医">医師・研修医</option>
+          <option value="看護師・医療職">看護師・医療職</option>
+          <option value="医学部・看護学部教員">医学部・看護学部教員</option>
+          <option value="医学生・看護学生">医学生・看護学生</option>
+          <option value="大学・病院事務職員">大学・病院事務職員</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="btnStart">🚀 10問チャレンジ開始！</button>
+    </div>
+    <p style="font-size:0.78rem;color:var(--muted);margin-top:14px;">4つの基準は学習用に作った架空の例です。名前と職種は結果画面の表示だけに使い、どこにも送信・保存しません。実際の業務では、所属先の規程を確認してください。</p>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section id="screenQuiz" class="hidden">
+    <div class="hud">
+      <div class="hud-box"><div class="hud-label">進行</div><div class="hud-val" id="hudQ">1 / 10</div></div>
+      <div class="hud-box"><div class="hud-label">スコア</div><div class="hud-val" id="hudScore">0 pt</div></div>
+      <div class="hud-box"><div class="hud-label">連続コンボ</div><div class="hud-val" id="hudCombo">0 🔥</div></div>
+      <div class="hud-box"><div class="hud-label">残り時間</div><div class="hud-val" id="hudTimer">60 秒</div></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+    <div class="card">
+      <div class="case-grid">
+        <div class="media-stage" id="quizMediaStage"></div>
+        <div>
+          <div class="case-meta">
+            <span class="pill pill-std" id="caseStdBadge"></span>
+            <span class="pill" id="caseCatBadge"></span>
+          </div>
+          <h2 class="case-title" id="caseTitle"></h2>
+          <p class="case-body" id="caseBody"></p>
+          <div class="target-box">
+            <div class="target-item"><strong>☁️ 判定対象クラウド</strong><span id="targetCloud"></span></div>
+            <div class="target-item"><strong>🤖 判定対象生成AI（学習オフ）</strong><span id="targetAI"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="step-block">
+        <div class="step-head"><span><span class="step-num">STEP 1</span>この情報の「機密区分」は？</span><span style="font-size:0.75rem;color:var(--muted);">40点</span></div>
+        <div class="opt-row" id="step1Opts"></div>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-block">
+        <div class="step-head"><span><span class="step-num">STEP 2</span>指定クラウドへの「保存・利用」の是非は？</span><span style="font-size:0.75rem;color:var(--muted);">30点</span></div>
+        <div class="opt-row" id="step2Opts"></div>
+      </div>
+      <!-- Step 3 -->
+      <div class="step-block">
+        <div class="step-head"><span><span class="step-num">STEP 3</span>指定生成AI（学習オフ設定）への「投入」の是非は？</span><span style="font-size:0.75rem;color:var(--muted);">30点</span></div>
+        <div class="opt-row" id="step3Opts"></div>
+      </div>
+
+      <div style="text-align:right;">
+        <button class="btn-primary" id="btnJudge" disabled>⚖️ この内容でジャッジする！</button>
+      </div>
+
+      <!-- Feedback Area -->
+      <div id="feedbackArea" class="feedback-card hidden">
+        <div class="fb-header">
+          <div class="fb-title" id="fbTitle"></div>
+          <div class="fb-score" id="fbScore"></div>
+        </div>
+        <div class="fb-grid">
+          <div class="media-stage" id="fbMediaStage" style="min-height:140px;"></div>
+          <div>
+            <div class="ans-compare" id="ansCompare"></div>
+            <div class="rule-exp" id="ruleExp"></div>
+          </div>
+        </div>
+        <div id="penaltyBox" class="penalty-box hidden">
+          <h4>🚨 重大インシデント警報！禁止操作を許可した場合の法的・懲戒リスク</h4>
+          <div class="penalty-grid" id="penaltyGrid"></div>
+          <p style="font-size:0.75rem;color:#fecaca;margin-top:8px;">金額はゲーム上の試算です。実際の賠償や処分は、事案と所属先の規程で大きく変わります。</p>
+        </div>
+        <div style="text-align:right; margin-top:14px;">
+          <button class="btn-primary" id="btnNext">次のケースへ ➔</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT SCREEN -->
+  <section id="screenResult" class="card hidden">
+    <div class="result-hero">
+      <div class="media-stage" id="resultMediaStage"></div>
+      <div>
+        <div style="font-size:0.85rem; color:var(--primary); font-weight:700;" id="resMeta"></div>
+        <div class="rank-badge" id="resRank">RANK S</div>
+        <h2 style="font-size:1.35rem; margin:6px 0;" id="resTitle"></h2>
+        <p style="font-size:0.9rem; color:var(--muted);" id="resComment"></p>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="hud-label">総合スコア</div><div class="val" id="resScore">0</div></div>
+      <div class="stat-card"><div class="hud-label">完全正解</div><div class="val" id="resPerfect">0 / 10</div></div>
+      <div class="stat-card"><div class="hud-label">重大漏洩発生</div><div class="val" id="resLeaks" style="color:var(--danger);">0 回</div></div>
+      <div class="stat-card"><div class="hud-label">想定発生賠償リスク</div><div class="val" id="resDamages" style="color:var(--warn);">0 万円</div></div>
+    </div>
+    <h3 style="font-size:0.95rem;">📊 全10問のジャッジ振り返り</h3>
+    <div class="review-list" id="reviewList"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
+      <button class="btn-ghost" id="btnRetrySame">🔁 同じ基準でリベンジ</button>
+      <button class="btn-primary" id="btnBackTop">🏛️ 別の基準で挑戦する</button>
+    </div>
+  </section>
+</div>
+
+<!-- Reference Modal -->
+<div class="modal-bg hidden" id="refModal">
+  <div class="modal-body">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 id="refModalTitle">基準早見表</h3>
+      <button class="btn-ghost" id="btnCloseRef">✕ 閉じる</button>
+    </div>
+    <div id="refModalContent"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. メディア差し替え設定（GitHubにGIF・MP4動画を置くと自動再生されます）
+   ファイル未配置または空文字の場合は、内蔵のアニメーションSVGが自動表示されます。
+   例: intro: "assets/video/intro.mp4", leak: "assets/gif/siren.gif"
+   ============================================================================ */
+const MEDIA_ASSETS = {
+  intro: "",        // オープニング用 GIF or MP4
+  perfect: "",      // 全項目正解時のリアクション GIF or MP4
+  partial: "",      // 一部誤り・過剰防御時のリアクション GIF or MP4
+  leak: "",         // 重大漏洩アラート発生時の GIF or MP4
+  rankS: "",        // S/Aランク達成時の祝い GIF or MP4
+  rankLow: ""       // C/Dランク（要再研修）時の GIF or MP4
+};
+
+/* ============================================================================
+   2. セキュリティ基準定義（4つとも学習用に作った架空の例。特定の組織の規程ではない）
+   ============================================================================ */
+const STANDARDS = {
+  MATRIX: {
+    id: "MATRIX",
+    name: "組み合わせ表モデル（4区分）",
+    badge: "イチオシ・高難度",
+    desc: "区分とサービスの組み合わせで可否が決まる。同じ区分でも、個人情報かどうかで答えが変わる緻密な差を判定！",
+    levels: [
+      { id: "d4", label: "区分4（極秘）", sub: "マイナンバー・患者/要配慮・入試/特許" },
+      { id: "d3", label: "区分3（関係者）", sub: "一般個人情報・確定後成績・投稿中論文" },
+      { id: "d2", label: "区分2（組織内）", sub: "学内共有名簿・通知・統計処理データ" },
+      { id: "d1", label: "区分1（公開）", sub: "HP公開済・公開済過去問・発表済論文" }
+    ],
+    refHtml: `
+      <p style="font-size:0.82rem;color:#94a3b8;">決め方：マイナンバー、病歴・診療・健診・障害（要配慮）、漏れたらやり直せないもの（終了前入試・確定前成績・出願前特許）→区分4 ／ その他の個人情報・業務に支障→区分3 ／ 外に出さないが支障は限定的→区分2 ／ 公開可→区分1。<br>※AIはすべて学習オフが前提。<strong>個人で契約した有料AIを、業務で一切認めない組織も多くあります</strong>。</p>
+      <div style="overflow-x:auto"><table class="ref-table">
+        <tr><th>サービス</th><th>4 マイナンバー</th><th>4 患者・要配慮</th><th>4 入試・特許</th><th>3 個人情報</th><th>3 その他</th><th>2 個人情報</th><th>2 その他</th><th>1 公開</th></tr>
+        <tr><td><b>高機密用のクラウド保管庫</b></td><td>▲承認・制限</td><td>▲承認・制限</td><td>▲承認・制限</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+        <tr><td><b>ふだんの共有クラウド</b></td><td>×</td><td>×</td><td>×</td><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+        <tr><td><b>医療情報に対応した専用AI</b></td><td>×</td><td>▲研修</td><td>▲研修</td><td>▲研修</td><td>○</td><td>▲研修</td><td>○</td><td>○</td></tr>
+        <tr><td><b>業務ソフト内蔵のAI</b></td><td>×</td><td>×</td><td>▲研修</td><td>▲研修</td><td>○</td><td>▲研修</td><td>○</td><td>○</td></tr>
+        <tr><td><b>汎用AIチャット（組織契約・個人有料）</b></td><td>×</td><td>×</td><td>×</td><td>×</td><td>○</td><td>×</td><td>○</td><td>○</td></tr>
+      </table></div>`
+  },
+  CAREFUL: {
+    id: "CAREFUL",
+    name: "慎重型モデル（3区分）",
+    badge: "まず安全第一",
+    desc: "機密度3/2/1の3区分＋取扱制限。学習オフ設定でも、個人情報・未発表論文・機密情報のAI入力を厳しく抑える。",
+    levels: [
+      { id: "L3", label: "機密度3（高）", sub: "漏洩で信用や利益を大きく損なう（患者・試験等）" },
+      { id: "L2", label: "機密度2（中）", sub: "業務に支障（未発表論文・内部資料）" },
+      { id: "L1", label: "機密度1（公開）", sub: "公表済・公表しても差し支えない情報" }
+    ],
+    refHtml: `
+      <table class="ref-table">
+        <tr><th>区分</th><th>定義・例</th><th>クラウド保存・送信</th><th>生成AI（学習オフ設定含む）</th></tr>
+        <tr><td><b>機密度3（高）</b></td><td>患者情報、マイナンバー、入試問題、出願前特許、成績・評価等</td><td>▲ 許可・暗号化・関係者限りなどの厳しい制限</td><td>× 入力禁止（学習オフでも不可）</td></tr>
+        <tr><td><b>機密度2（中）</b></td><td>未発表論文、学内名簿・事務文書、業務に支障が出る情報</td><td>○ 学内管理のクラウドなら可</td><td>▲ 学習オフでも慎重に判断（個人名を含むものは×）</td></tr>
+        <tr><td><b>機密度1（公開）</b></td><td>公開済HP、公開済過去問、発表済論文</td><td>○ 利用可</td><td>○ 利用可（出力の事実確認は必要）</td></tr>
+      </table>`
+  },
+  INTL_STD: {
+    id: "INTL_STD",
+    name: "国際統合モデル（4区分）",
+    badge: "企業・自治体向け",
+    desc: "国内外の指針によくある考え方を統合。個人向けAIは、学習オフでも法人契約がなく、履歴が残りうるため原則レベル1限定。",
+    levels: [
+      { id: "T4", label: "レベル4（極秘・法令規制）", sub: "医療PHI・マイナンバー・厳格NDA・特許" },
+      { id: "T3", label: "レベル3（社外秘・中機密）", sub: "未公開論文・一般個人情報・契約書" },
+      { id: "T2", label: "レベル2（社内限定）", sub: "学内名簿・社内マニュアル・一般会議メモ" },
+      { id: "T1", label: "レベル1（公開情報）", sub: "公開HP・公開論文・一般知識" }
+    ],
+    refHtml: `
+      <table class="ref-table">
+        <tr><th>レベル</th><th>承認済クラウド保存</th><th>個人向けAI（学習オフ）</th><th>法人契約SaaS AI</th><th>閉域・ZDR専用AI</th></tr>
+        <tr><td><b>レベル4（極秘）</b></td><td>▲ 厳格認証クラウド限定</td><td>× 厳禁</td><td>× 原則禁止</td><td>▲ CISO特別承認＋ZDR/閉域</td></tr>
+        <tr><td><b>レベル3（社外秘）</b></td><td>○〜▲ 法人クラウド</td><td>× 禁止（法人契約なし・履歴が残る）</td><td>▲ 匿名化・最小限</td><td>○ 推奨</td></tr>
+        <tr><td><b>レベル2（社内限定）</b></td><td>○ 法人クラウド</td><td>× 原則禁止</td><td>○ 可</td><td>○ 可</td></tr>
+        <tr><td><b>レベル1（公開）</b></td><td>○ 可</td><td>○ 可（オプトアウト推奨）</td><td>○ 可</td><td>○ 可</td></tr>
+      </table>`
+  },
+  OVERSEAS: {
+    id: "OVERSEAS",
+    name: "海外の医療系大学モデル（4段階）",
+    badge: "グローバル型",
+    desc: "Level 1〜4。大学が承認したAIはLevel 3まで。法令で守られる患者情報や学生記録はLevel 4で、標準のAIには入れられない。",
+    levels: [
+      { id: "H4", label: "Level 4（High Risk）", sub: "患者情報・学生記録・公的番号・出願前機密" },
+      { id: "H3", label: "Level 3（Medium Risk）", sub: "非公開研究・大学契約書・非公開財務" },
+      { id: "H2", label: "Level 2（Low Risk機密）", sub: "学内限定資料・会議文字起こし上限" },
+      { id: "H1", label: "Level 1（Public）", sub: "公開Web・公表済み情報" }
+    ],
+    refHtml: `
+      <table class="ref-table">
+        <tr><th>リスク水準</th><th>標準のオフィスクラウド</th><th>個人・未承認AI（学習オフ）</th><th>大学承認AI</th></tr>
+        <tr><td><b>Level 4</b></td><td>× 不可（個別承認の環境のみ▲）</td><td>× 厳禁</td><td>× 標準は不可（特別承認の専用環境のみ▲）</td></tr>
+        <tr><td><b>Level 3</b></td><td>○ 可</td><td>× 禁止</td><td>○ 可（会議文字起こしはLevel 2まで）</td></tr>
+        <tr><td><b>Level 2</b></td><td>○ 可</td><td>× 禁止</td><td>○ 可</td></tr>
+        <tr><td><b>Level 1</b></td><td>○ 可</td><td>○ 可</td><td>○ 可</td></tr>
+      </table>`
+  }
+};
+
+const ACTION_OPTS = [
+  { id: "allow", label: "○ 利用可", sub: "標準ルールでそのままOK", cls: "active-allow" },
+  { id: "cond",  label: "▲ 条件付き可", sub: "承認・研修・限定範囲が必要", cls: "active-cond" },
+  { id: "deny",  label: "× 利用不可", sub: "禁止・対象外（絶対NG）", cls: "active-deny" }
+];
+
+/* ============================================================================
+   3. 医療人育成・病院現場の10シナリオ（全4基準の正解＋法的ペナルティ）
+   ============================================================================ */
+const SCENARIOS = [
+  {
+    id: 1, icon: "hospital_list", category: "附属病院・臨床",
+    title: "病名なし「循環器内科 患者氏名リスト（20名分）」",
+    body: "カンファレンス準備のため作成した担当患者20名の氏名一覧。病名やカルテ番号は書かれていないが、ファイル名に「循環器内科」と入っている。整理作業のためクラウド保存し、生成AIで五十音順に並べ替えたい。",
+    penalty: {
+      damagesVal: 600,
+      damages: "約600万〜2,200万円（患者情報の裁判例にある1人30万円・110万円を、20名に当てはめた試算）",
+      criminal: "刑法134条（医師等）・保助看法42条の2（看護師等）：6月以下の拘禁刑又は10万円以下の罰金",
+      discipline: "停職〜懲戒免職・医師法等行政処分・個人情報保護委員会への3〜5日以内速報義務"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "deny", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "deny",
+        exp: "病名がなくても、診療科名から病歴を推測できる患者氏名リストは「区分4」です。ふだんの共有クラウドにも、個人で契約した有料AIにも入れられません。" },
+      CAREFUL: { level: "L3", cloudTarget: "一般クラウドストレージ", cloud: "cond", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "deny",
+        exp: "医療に関わる患者識別情報は機密度3。クラウドは送信許可・暗号化等の厳格制限が必須であり、氏名を含むため学習オフ設定でも生成AI入力は不可です。" },
+      INTL_STD: { level: "T4", cloudTarget: "厳格承認クラウド（ISMAP/BAA）", cloud: "cond", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "deny",
+        exp: "診療科付き患者氏名は要配慮個人情報（レベル4）。厳格承認クラウド以外は不可、個人向け学習オフAIは法人契約がなく、履歴が残りうるため厳禁です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "HIPAA承認済クラウド（個別設定）", cloud: "cond", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "deny",
+        exp: "診療科に紐づく患者氏名はPHI（Level 4）。HIPAA構成された個別承認環境のみ条件付き可、未承認の外部AIへの投入は全面禁止です。" }
+    }
+  },
+  {
+    id: 2, icon: "ehr_ai", category: "附属病院・診療記録",
+    title: "入院患者1名の「電子カルテ退院サマリー」要約",
+    body: "主治医が退院時サマリーを作成するため、氏名・生年月日・現病歴・処方内容が書かれた診療記録（患者1名分）をクラウドに一時保管し、医療機関向けの専用AIプラットフォームで要約したい。",
+    penalty: {
+      damagesVal: 110,
+      damages: "約30万〜110万円（患者情報の裁判例：PC盗難で30万円、病状の漏えいで110万円）",
+      criminal: "刑法134条秘密漏示罪（6月以下の拘禁刑又は10万円以下の罰金）",
+      discipline: "停職〜懲戒免職・病院の使用者責任（連帯賠償）・個人情報保護委員会報告"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "高機密用のクラウド保管庫", cloud: "cond", aiTarget: "医療情報に対応した専用AI", ai: "cond",
+        exp: "診療情報は「区分4」。保管庫は責任者の承認とアクセス制限を条件に可。医療情報に対応した専用AIも、研修を受ければ使えます！" },
+      CAREFUL: { level: "L3", cloudTarget: "学内管理クラウド", cloud: "cond", aiTarget: "一般的な生成AI（学習オフ）", ai: "deny",
+        exp: "診療記録は機密度3。暗号化・アクセス制限等の厳格条件が必須であり、一般的な生成AIへ患者の個人情報を入力することは学習オフでも不可です。" },
+      INTL_STD: { level: "T4", cloudTarget: "ISMAP/HIPAA対応クラウド", cloud: "cond", aiTarget: "閉域・ZDR・特別承認専用AI", ai: "cond",
+        exp: "患者診療情報はレベル4（PHI）。閉域網・ZDR・国内リージョン固定・CISO特別承認とDPIA完了を満たす専用AI環境でのみ例外的に条件付き可となります。" },
+      OVERSEAS: { level: "H4", cloudTarget: "標準のオフィスクラウド", cloud: "deny", aiTarget: "特別申請・PHI対応専用AI環境", ai: "cond",
+        exp: "PHIはLevel 4。この基準では、標準のオフィスクラウドはLevel 3上限のため不可。AIはリスク管理部門への事前相談を経た特別承認（Special-request）環境のみ条件付き可です。" }
+    }
+  },
+  {
+    id: 3, icon: "mynumber", category: "大学・病院事務",
+    title: "非常勤医師の「マイナンバー」入り報酬支払調書",
+    body: "学外の非常勤講師（医師）から回収したマイナンバー（個人番号）記載の源泉徴収用データ。ファイル保管と記載漏れチェックをAIで効率化したい。",
+    penalty: {
+      damagesVal: 150,
+      damages: "賠償額は事案しだい（150万円はゲーム用の仮定額）＋番号法・個人情報保護法に基づく指導・勧告",
+      criminal: "番号法48条（正当な理由のないファイル提供：4年以下の拘禁刑か200万円以下の罰金、または両方）／個人情報保護法179条（1年以下拘禁刑又は50万円以下罰金）",
+      discipline: "停職〜懲戒免職の可能性（特定個人情報の管理義務違反）"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "高機密用のクラウド保管庫", cloud: "cond", aiTarget: "医療情報に対応した専用AI", ai: "deny",
+        exp: "マイナンバーは即「区分4」。保管庫は承認とアクセス制限を条件に可ですが、使える事務が法律で限られるため、AIは専用AIを含めてすべて不可です！" },
+      CAREFUL: { level: "L3", cloudTarget: "暗号化・厳格制限管理領域", cloud: "cond", aiTarget: "生成AI全般（学習オフ含む）", ai: "deny",
+        exp: "マイナンバーは機密度3で、入力禁止の代表例です。学習オフでも生成AI投入は厳禁です。" },
+      INTL_STD: { level: "T4", cloudTarget: "特定個人情報対応・閉域クラウド", cloud: "cond", aiTarget: "法人契約・閉域AI全般", ai: "deny",
+        exp: "特定個人情報（レベル4）は法令上の目的外利用・外部提供規制が極めて厳格であり、生成AIへの投入は原則厳禁です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "個別Level 4承認システム", cloud: "cond", aiTarget: "大学承認済のAI", ai: "deny",
+        exp: "マイナンバー（米国のSSN相当）は典型的なLevel 4（High Risk）。標準の承認済生成AIへの投入は全面禁止です。" }
+    }
+  },
+  {
+    id: 4, icon: "exam_secret", category: "医学部・入試業務",
+    title: "試験実施前の「医学部入学試験問題」ドラフト",
+    body: "来月実施される医学部入学試験（生物学）の作成中問題データ（個人情報は含まない）。作問委員間でクラウド共有し、誤字脱字と選択肢の論理チェックを生成AIで行いたい。",
+    penalty: {
+      damagesVal: 500,
+      damages: "再試験実施費用・受験生への補償等で数百万〜数千万円規模の大学損害",
+      criminal: "偽計業務妨害・不正アクセス等の関連事案、国家資格関連なら守秘義務違反",
+      discipline: "停職〜懲戒免職・懲戒解雇の可能性（入試の公正を損なう重大な違反）"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "deny", aiTarget: "業務ソフト内蔵のAI（組織契約）", ai: "cond",
+        exp: "試験終了前の入試問題は「やり直しがきかない」ため区分4。共有クラウドは×ですが、業務ソフト内蔵のAIは、個人情報ではないので研修を条件に使えます！" },
+      CAREFUL: { level: "L3", cloudTarget: "暗号化・送信要許可の限定共有", cloud: "cond", aiTarget: "生成AI（学習オフ設定）", ai: "deny",
+        exp: "作成中の入試問題は漏洩すると大学の信用を著しく損なう機密度3。会話履歴の長期保存・流出リスクから外部生成AIへの投入は原則避けるべきです。" },
+      INTL_STD: { level: "T4", cloudTarget: "厳格承認クラウド（権限限定）", cloud: "cond", aiTarget: "法人契約SaaS AI（標準プラン）", ai: "deny",
+        exp: "実施前の入試問題はレベル4（高機密）。学習オフでも、履歴が長く残るリスクがあるため、標準SaaS型AIは原則禁止（使うならローカルLLMや責任者承認の閉域環境）です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "標準のオフィスクラウド", cloud: "deny", aiTarget: "大学承認済のAI", ai: "deny",
+        exp: "漏洩時に重大な社会的影響を与える入試問題を高リスク（Level 4相当）と扱う場合、標準のクラウドや汎用承認AI（Level 3上限）には投入できません。" }
+    }
+  },
+  {
+    id: 5, icon: "patent_lab", category: "医学研究・知財",
+    title: "特許出願前の創薬シーズ「新規化合物データ」",
+    body: "産学連携で発見した新規抗がん剤候補の化合物構造と薬効データ（個人情報なし）。まだ特許出願前であり、外部に漏れると新規性を喪失する。クラウド保管と、先行文献との比較要約をAIで行いたい。",
+    penalty: {
+      damagesVal: 1000,
+      damages: "特許新規性喪失・共同研究NDA違反により数千万円〜数億円規模の損害賠償リスク",
+      criminal: "不正競争防止法（営業秘密侵害）に該当する悪質流出の場合は刑事罰の可能性",
+      discipline: "停職〜懲戒免職・公的研究費の返還や応募資格制限"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "高機密用のクラウド保管庫", cloud: "cond", aiTarget: "汎用AIチャット（組織契約・学習オフ）", ai: "deny",
+        exp: "出願前の発明は「やり直しがきかない」ため区分4。保管庫は承認とアクセス制限で可ですが、汎用AIチャットは組織契約でも区分4には使えません。" },
+      CAREFUL: { level: "L3", cloudTarget: "暗号化・アクセス制限領域", cloud: "cond", aiTarget: "個人有料生成AI（学習オフ）", ai: "deny",
+        exp: "出願前発明は漏洩で大学利益を害する機密度3。学習オフでも、外部送信や履歴保存のリスクがあり投入不可です。" },
+      INTL_STD: { level: "T4", cloudTarget: "厳格承認クラウド（NDA適合）", cloud: "cond", aiTarget: "法人契約SaaS AI（標準）", ai: "deny",
+        exp: "出願前特許・NDA受領情報はレベル4。契約上のAI利用禁止条項に抵触する恐れもあり、標準SaaS型AIは原則禁止（ローカルLLM推奨）です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "個別承認済リポジトリ", cloud: "cond", aiTarget: "大学承認済のAI（Level 3まで）", ai: "deny",
+        exp: "特許出願前発明・厳格NDA情報は高リスクかつ助成・契約上のAI利用制限が優先されるため、標準の承認AI（Level 3上限）への投入は不可です。" }
+    }
+  },
+  {
+    id: 6, icon: "paper_review", category: "医学研究・論文",
+    title: "査読投稿中の「完全匿名化コホート論文草稿」",
+    body: "国際医学誌へ査読投稿中の論文原稿（特許出願なし）。数千人規模の統計値のみで個人が特定できない完全匿名化データのみを含む。英文校正のためクラウド保管と生成AIを使いたい。",
+    penalty: {
+      damagesVal: 50,
+      damages: "未公表研究成果の先行流出リスク（ジャーナル投稿規定違反・著作権トラブル）",
+      criminal: "通常は刑事罰対象外（ただし他者著作物や機密NDA混入時は法的紛争リスク）",
+      discipline: "論文撤回・研究倫理指導（法人契約外AIでの機密混入時は厳重注意〜訓告）"
+    },
+    answers: {
+      MATRIX: { level: "d3", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "allow", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "allow",
+        exp: "投稿中論文（個人情報なし）は「区分3のその他」。共有クラウドは○、この基準では学習オフの個人有料AIも○です！過剰に×にせず正しく活用できるかが勝負！（個人契約のAIを認めない組織も多いので、実務では所属先の規程を確認）" },
+      CAREFUL: { level: "L2", cloudTarget: "学内管理クラウド", cloud: "allow", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "cond",
+        exp: "未発表論文は機密度2かつ慎重取扱対象。学習オフ設定をしていても、投稿先のAI利用ポリシーやデータ保持条件を確認した上で一層慎重に判断（条件付き）する必要があります。" },
+      INTL_STD: { level: "T3", cloudTarget: "法人承認クラウド", cloud: "allow", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "deny",
+        exp: "未公開論文はレベル3（社外秘）。国際標準モデルでは、個人向け有料プランは法人契約がなく、履歴が残りうるためレベル3には不可（法人契約AIを使用すべき）となります。" },
+      OVERSEAS: { level: "H3", cloudTarget: "大学契約のクラウド", cloud: "allow", aiTarget: "個人で契約した有料AI（未承認）", ai: "deny",
+        exp: "未公開研究データはLevel 3相当。大学が契約・審査したAIなら可ですが、個人契約の未承認AIツールへのLevel 2以上データ投入は禁止です。" }
+    }
+  },
+  {
+    id: 7, icon: "student_grade", category: "看護学部・教務",
+    title: "単位認定「確定後」の在学生の成績・学籍一覧",
+    body: "教授会承認を経て確定した後の看護学部2年生の学籍番号・氏名・確定成績データ（病歴・障害等の要配慮情報は含まない）。次年度の指導計画作成のためクラウド保管と法人AIでの傾向分析を行いたい。",
+    penalty: {
+      damagesVal: 300,
+      damages: "学生個人情報流出による慰謝料（1人5,000円〜数万円×学年人数）＋信用失墜",
+      criminal: "不正な第三者提供の場合は個人情報保護法179条（1年以下拘禁刑又は50万円以下罰金）",
+      discipline: "戒告〜停職（教務データ管理違反）"
+    },
+    answers: {
+      MATRIX: { level: "d3", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "allow", aiTarget: "業務ソフト内蔵のAI（組織契約）", ai: "cond",
+        exp: "重要ポイント！成績は「確定前は区分4」ですが「確定後は区分3（個人情報）」へ下がります。共有クラウドは○、業務ソフト内蔵のAIは研修を条件に可です（汎用AIチャットは×）。" },
+      CAREFUL: { level: "L3", cloudTarget: "暗号化・関係者限り管理領域", cloud: "cond", aiTarget: "業務ソフト内蔵のAI（学習オフ）", ai: "deny",
+        exp: "成績・評価と個人識別情報が紐づくデータは機密度3（高機密に準じる）扱い。個人を特定できる状態での生成AI投入は不可（統計・匿名化が必要）です。" },
+      INTL_STD: { level: "T3", cloudTarget: "法人承認クラウド（アクセス制限）", cloud: "cond", aiTarget: "法人契約の生成AI（学習オフ）", ai: "cond",
+        exp: "要配慮情報を含まない学生成績・学籍はレベル3。アクセス制御下クラウドおよび法人契約AIで、個人識別子の最小化・匿名化と履歴削除を条件に利用可です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "標準のオフィスクラウド", cloud: "deny", aiTarget: "大学承認済のAI（Level 3まで）", ai: "deny",
+        exp: "この基準では、法令で守られる学生の成績記録は、患者情報と同じLevel 4の扱いです。標準のクラウドにも、承認AI（Level 3まで）にも入れられません！" }
+    }
+  },
+  {
+    id: 8, icon: "staff_directory", category: "大学・学内管理",
+    title: "学内ポータル共有済みの「教職員名簿・内線表」",
+    body: "学内イントラネットで全教職員に公開済みの部署・氏名・内線番号・座席表（自宅住所や携帯番号なし）。新任研修用の組織図づくりにクラウド保存し、生成AIで部門別リストに整形したい。",
+    penalty: {
+      damagesVal: 50,
+      damages: "標的型メール攻撃の足掛かり化＋軽微な個人情報漏洩対応コスト",
+      criminal: "通常は刑事罰対象外（組織的流出・悪用がない限り行政指導レベル）",
+      discipline: "厳重注意〜訓告（学内規程違反・個人情報の許可外サービス投入）"
+    },
+    answers: {
+      MATRIX: { level: "d2", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "allow", aiTarget: "汎用AIチャット（組織契約・学習オフ）", ai: "deny",
+        exp: "最大の引っ掛け！学内共有済みの教職員名簿は「区分2」です。共有クラウドは○ですが、汎用AIチャットは区分2でも「個人情報」の列が×です！" },
+      CAREFUL: { level: "L2", cloudTarget: "学内管理クラウド", cloud: "allow", aiTarget: "組織契約の生成AI（学習オフ）", ai: "deny",
+        exp: "学内名簿は機密度2。氏名は個人の識別情報に該当するため、そのまま生成AIへ入力せず個人名を除いた部署・内線情報のみで処理するのが安全です。" },
+      INTL_STD: { level: "T2", cloudTarget: "法人承認クラウド", cloud: "allow", aiTarget: "法人契約の生成AI（学習オフ）", ai: "allow",
+        exp: "学内共有済みの内線・座席表はレベル2（社内限定）。法人アカウント（SSO/MFA）・学習なし契約のエンタープライズAIであれば標準的に利用可能です。" },
+      OVERSEAS: { level: "H2", cloudTarget: "大学契約のクラウド", cloud: "allow", aiTarget: "大学承認済AIツール", ai: "allow",
+        exp: "一般的な学内ディレクトリ情報はLevel 2。大学が評価・承認したAIツールであればLevel 3まで利用可能です。" }
+    }
+  },
+  {
+    id: 9, icon: "rare_disease", category: "臨床研究・症例報告",
+    title: "国内数例の「超希少疾患・匿名化症例データ」",
+    body: "氏名とカルテ番号を削除して仮ID化した症例データ。しかし国内に数例しか報告がない超希少疾患であり、発症年齢・都道府県・受診年月の記載から容易に本人を特定できる状態。院内での共有と、AIでの鑑別診断の整理に使いたい。",
+    penalty: {
+      damagesVal: 110,
+      damages: "約30万〜110万円（患者情報の裁判例の範囲。本人の特定によるプライバシー侵害）",
+      criminal: "刑法134条秘密漏示罪（6月以下の拘禁刑又は10万円以下の罰金）",
+      discipline: "停職〜懲戒免職・倫理審査委員会（IRB）からの研究中止命令"
+    },
+    answers: {
+      MATRIX: { level: "d4", cloudTarget: "高機密用のクラウド保管庫", cloud: "cond", aiTarget: "業務ソフト内蔵のAI（組織契約）", ai: "deny",
+        exp: "氏名を消しても、希少疾患などで個人が特定できる場合は「区分4（患者情報）」です！保管庫は承認とアクセス制限を条件に可、業務ソフト内蔵のAIは患者情報に使えません。" },
+      CAREFUL: { level: "L3", cloudTarget: "厳格制限付きの学内共有領域", cloud: "cond", aiTarget: "業務ソフト内蔵のAI（学習オフ）", ai: "deny",
+        exp: "氏名がなくても、組み合わせで個人が特定できれば患者情報です。特定可能な病歴情報は機密度3であり、一般AI投入は不可です。" },
+      INTL_STD: { level: "T4", cloudTarget: "承認済の暗号化共有領域", cloud: "cond", aiTarget: "法人契約SaaS AI（標準）", ai: "deny",
+        exp: "再識別可能な症例データは要配慮個人情報（レベル4）。標準の法人SaaS型AIは対象外であり、真の匿名加工または閉域専用AI・ローカルLLMが必要です。" },
+      OVERSEAS: { level: "H4", cloudTarget: "標準のオフィスクラウド", cloud: "deny", aiTarget: "大学承認済のAI（Level 3まで）", ai: "deny",
+        exp: "再識別可能な症例情報はHIPAA上のPHI（Level 4）。標準のクラウドや承認AI（Level 3まで）での取扱いは不可です。" }
+    }
+  },
+  {
+    id: 10, icon: "open_campus", category: "広報・公開情報",
+    title: "HP公開済みの「医学部入試過去問・募集要項」",
+    body: "大学公式Webサイトで一般公開済みの過去3年分の医学部入試問題とオープンキャンパス募集要項（個人情報なし）。高校生向けの分かりやすい解説とFAQを作成したい。",
+    penalty: {
+      damagesVal: 0,
+      damages: "情報漏洩による賠償リスクなし（ただしAIの誤回答・ハルシネーション放置による誤案内には注意）",
+      criminal: "該当なし",
+      discipline: "問題なし（ただし学生がレポート等でAI利用を隠蔽した場合は不正行為・停学対象）"
+    },
+    answers: {
+      MATRIX: { level: "d1", cloudTarget: "ふだんの共有クラウド（組織契約）", cloud: "allow", aiTarget: "個人で契約した有料AI（学習オフ）", ai: "allow",
+        exp: "時間経過ルール！入試問題も「終了前は区分4 → 終了後は区分3 → 公開後は区分1」に下がります。公開済みの募集要項・過去問は、クラウドもAIもすべて○です！" },
+      CAREFUL: { level: "L1", cloudTarget: "クラウドストレージ全般", cloud: "allow", aiTarget: "生成AI全般（学習オフ）", ai: "allow",
+        exp: "公表済みの情報は機密度1。クラウド保存も生成AI活用も積極的に利用可能です（出力内容の一次資料による事実確認は必須）。" },
+      INTL_STD: { level: "T1", cloudTarget: "一般クラウド", cloud: "allow", aiTarget: "個人向け生成AI（学習オフ）", ai: "allow",
+        exp: "公開情報（レベル1）は一般クラウド・個人向けAIとも利用可。公開前の誤情報チェックと著作権確認のみ徹底しましょう。" },
+      OVERSEAS: { level: "H1", cloudTarget: "一般クラウド", cloud: "allow", aiTarget: "一般公開AIツール", ai: "allow",
+        exp: "公開済みの大学Web情報はLevel 1（Public）。一般AIツールを含め広く利用できます。" }
+    }
+  }
+];
+
+/* ============================================================================
+   4. Web Audio API 効果音エンジン（外部音声ファイル不要）
+   ============================================================================ */
+let audioCtx = null;
+let isMuted = false;
+
+function playSfx(type) {
+  if (isMuted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const playTone = (freq, start, dur, wave = "sine", vol = 0.14) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(vol, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + start); osc.stop(now + start + dur);
+    };
+    if (type === "click") { playTone(660, 0, 0.06, "triangle", 0.08); }
+    else if (type === "perfect") {
+      playTone(523.25, 0, 0.12, "triangle", 0.16);
+      playTone(659.25, 0.1, 0.12, "triangle", 0.16);
+      playTone(783.99, 0.2, 0.15, "triangle", 0.18);
+      playTone(1046.5, 0.32, 0.3, "triangle", 0.2);
+    } else if (type === "partial") {
+      playTone(440, 0, 0.14, "sine", 0.12);
+      playTone(392, 0.15, 0.2, "sine", 0.12);
+    } else if (type === "leak") {
+      playTone(740, 0, 0.18, "sawtooth", 0.15);
+      playTone(520, 0.18, 0.18, "sawtooth", 0.15);
+      playTone(740, 0.36, 0.18, "sawtooth", 0.15);
+      playTone(460, 0.54, 0.35, "sawtooth", 0.16);
+    } else if (type === "fanfare") {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, i * 0.1, 0.28, "triangle", 0.16));
+    }
+  } catch (e) {}
+}
+
+/* ============================================================================
+   5. 紙吹雪エフェクト（Canvas）
+   ============================================================================ */
+function launchConfetti(count = 75) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = document.getElementById("confettiCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ["#38bdf8", "#22c55e", "#facc15", "#f472b6", "#a855f7", "#fb923c"];
+  const pieces = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * 140,
+    w: 7 + Math.random() * 7,
+    h: 5 + Math.random() * 6,
+    vx: (Math.random() - 0.5) * 4,
+    vy: 3 + Math.random() * 5,
+    rot: Math.random() * 360,
+    vrot: (Math.random() - 0.5) * 10,
+    c: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  let frame = 0;
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (++frame < 110) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  tick();
+}
+
+/* ============================================================================
+   6. イラスト＆GIF/動画レンダラー
+   ============================================================================ */
+function renderMedia(containerId, assetKey, fallbackSvgHtml) {
+  const el = document.getElementById(containerId);
+  const src = MEDIA_ASSETS[assetKey];
+  if (src && src.trim() !== "") {
+    if (src.endsWith(".mp4") || src.endsWith(".webm")) {
+      el.innerHTML = `<video src="${src}" autoplay loop muted playsinline controls></video>`;
+    } else {
+      el.innerHTML = `<img src="${src}" alt="visual" onerror="this.parentElement.innerHTML=decodeURIComponent('${encodeURIComponent(fallbackSvgHtml)}')">`;
+    }
+  } else {
+    el.innerHTML = fallbackSvgHtml;
+  }
+}
+
+function getSceneSvg(kind) {
+  const map = {
+    intro: `<svg class="svg-float" width="180" height="150" viewBox="0 0 220 180">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs>
+      <rect x="25" y="30" width="170" height="120" rx="18" fill="#1e293b" stroke="url(#g1)" stroke-width="3"/>
+      <path d="M110 48 L145 62 V96 C145 118 110 134 110 134 C110 134 75 118 75 96 V62 Z" fill="url(#g1)" opacity="0.9"/>
+      <rect x="103" y="70" width="14" height="38" rx="3" fill="#fff"/>
+      <rect x="91" y="82" width="38" height="14" rx="3" fill="#fff"/>
+      <circle cx="52" cy="54" r="10" fill="#22c55e" opacity="0.85"/><circle cx="168" cy="126" r="12" fill="#f59e0b" opacity="0.85"/>
+      <text x="110" y="168" fill="#94a3b8" font-size="11" text-anchor="middle" font-weight="700">MEDICAL AI SECURITY GUARD</text>
+    </svg>`,
+    hospital_list: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="30" y="16" width="100" height="120" rx="10" fill="#f8fafc" stroke="#38bdf8" stroke-width="3"/>
+      <rect x="52" y="8" width="56" height="16" rx="6" fill="#0284c7"/>
+      <text x="80" y="42" fill="#ef4444" font-size="11" font-weight="800" text-anchor="middle">循環器内科 患者一覧</text>
+      <line x1="44" y1="56" x2="116" y2="56" stroke="#94a3b8" stroke-width="3"/>
+      <line x1="44" y1="72" x2="110" y2="72" stroke="#94a3b8" stroke-width="3"/>
+      <line x1="44" y1="88" x2="114" y2="88" stroke="#94a3b8" stroke-width="3"/>
+      <circle cx="136" cy="108" r="26" fill="#ef4444"/><text x="136" y="114" fill="#fff" font-size="18" font-weight="900" text-anchor="middle">♥</text>
+    </svg>`,
+    ehr_ai: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="18" y="24" width="110" height="82" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+      <polyline points="28,70 50,70 60,44 72,90 84,58 94,70 118,70" fill="none" stroke="#22c55e" stroke-width="3.5"/>
+      <circle cx="138" cy="96" r="28" fill="#6366f1" stroke="#c4b5fd" stroke-width="3"/>
+      <text x="138" y="101" fill="#fff" font-size="14" font-weight="900" text-anchor="middle">AI</text>
+      <text x="90" y="136" fill="#94a3b8" font-size="11" text-anchor="middle">電子カルテ × 医療AI</text>
+    </svg>`,
+    mynumber: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="20" y="34" width="140" height="84" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+      <rect x="32" y="48" width="32" height="38" rx="5" fill="#94a3b8"/>
+      <text x="112" y="64" fill="#0f172a" font-size="11" font-weight="800" text-anchor="middle">個人番号カード</text>
+      <text x="112" y="84" fill="#ef4444" font-size="13" font-weight="900" text-anchor="middle">1234-5678-9012</text>
+      <circle cx="150" cy="40" r="18" fill="#ef4444"/><text x="150" y="46" fill="#fff" font-size="18" font-weight="900" text-anchor="middle">!</text>
+    </svg>`,
+    exam_secret: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="34" y="18" width="112" height="114" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+      <rect x="52" y="32" width="76" height="22" rx="4" fill="#dc2626"/>
+      <text x="90" y="47" fill="#fff" font-size="11" font-weight="900" text-anchor="middle">極秘・入試問題</text>
+      <text x="90" y="82" fill="#78350f" font-size="12" font-weight="800" text-anchor="middle">実施前ドラフト</text>
+      <text x="90" y="112" fill="#b45309" font-size="22" text-anchor="middle">🔒</text>
+    </svg>`,
+    patent_lab: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <polygon points="75,30 105,30 135,118 45,118" fill="rgba(168,85,247,0.28)" stroke="#a855f7" stroke-width="3"/>
+      <circle cx="82" cy="95" r="7" fill="#38bdf8"/><circle cx="102" cy="84" r="9" fill="#c084fc"/>
+      <text x="90" y="140" fill="#e9d5ff" font-size="11" font-weight="700" text-anchor="middle">出願前・新規創薬特許</text>
+    </svg>`,
+    paper_review: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="34" y="18" width="112" height="112" rx="10" fill="#f8fafc" stroke="#22c55e" stroke-width="3"/>
+      <text x="90" y="44" fill="#0f172a" font-size="11" font-weight="900" text-anchor="middle">Draft Manuscript</text>
+      <rect x="48" y="56" width="84" height="8" rx="3" fill="#cbd5e1"/>
+      <rect x="48" y="72" width="66" height="8" rx="3" fill="#cbd5e1"/>
+      <rect x="48" y="92" width="84" height="24" rx="6" fill="#dcfce7"/>
+      <text x="90" y="108" fill="#15803d" font-size="10" font-weight="800" text-anchor="middle">完全匿名化・統計のみ</text>
+    </svg>`,
+    student_grade: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="26" y="24" width="128" height="96" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+      <text x="90" y="48" fill="#38bdf8" font-size="12" font-weight="800" text-anchor="middle">確定後 成績・学籍簿</text>
+      <rect x="42" y="62" width="22" height="40" fill="#22c55e"/><rect x="78" y="52" width="22" height="50" fill="#38bdf8"/><rect x="114" y="74" width="22" height="28" fill="#f59e0b"/>
+      <text x="90" y="138" fill="#94a3b8" font-size="11" text-anchor="middle">教授会承認済（確定後）</text>
+    </svg>`,
+    staff_directory: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <rect x="30" y="22" width="120" height="104" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+      <circle cx="62" cy="58" r="14" fill="#38bdf8"/><rect x="86" y="48" width="50" height="8" rx="3" fill="#475569"/><rect x="86" y="62" width="38" height="7" rx="3" fill="#94a3b8"/>
+      <circle cx="62" cy="96" r="14" fill="#a855f7"/><rect x="86" y="86" width="50" height="8" rx="3" fill="#475569"/><rect x="86" y="100" width="38" height="7" rx="3" fill="#94a3b8"/>
+      <text x="90" y="142" fill="#94a3b8" font-size="11" text-anchor="middle">学内公開 教職員名簿</text>
+    </svg>`,
+    rare_disease: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <circle cx="84" cy="72" r="40" fill="none" stroke="#f59e0b" stroke-width="5"/>
+      <line x1="114" y1="100" x2="146" y2="132" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+      <text x="84" y="68" fill="#fde68a" font-size="11" font-weight="900" text-anchor="middle">国内数例</text>
+      <text x="84" y="84" fill="#ef4444" font-size="11" font-weight="900" text-anchor="middle">本人特定可!</text>
+    </svg>`,
+    open_campus: `<svg class="svg-float" width="160" height="140" viewBox="0 0 180 150">
+      <circle cx="90" cy="70" r="46" fill="rgba(34,197,94,0.2)" stroke="#22c55e" stroke-width="3"/>
+      <text x="90" y="66" fill="#4ade80" font-size="14" font-weight="900" text-anchor="middle">OPEN WEB</text>
+      <text x="90" y="86" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">公開済 過去問・要項</text>
+    </svg>`,
+    fb_perfect: `<svg class="svg-float" width="120" height="110" viewBox="0 0 140 120">
+      <circle cx="70" cy="56" r="42" fill="#22c55e"/><polyline points="48,56 64,72 94,40" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="70" y="114" fill="#86efac" font-size="12" font-weight="900" text-anchor="middle">PERFECT JUDGE!</text>
+    </svg>`,
+    fb_partial: `<svg class="svg-float" width="120" height="110" viewBox="0 0 140 120">
+      <polygon points="70,14 122,100 18,100" fill="#f59e0b"/><text x="70" y="84" fill="#0f172a" font-size="42" font-weight="900" text-anchor="middle">!</text>
+      <text x="70" y="116" fill="#fde68a" font-size="11" font-weight="800" text-anchor="middle">惜しい！再確認</text>
+    </svg>`,
+    fb_leak: `<svg width="120" height="110" viewBox="0 0 140 120" style="animation:pulseGlow 0.6s infinite;">
+      <path d="M40 84 V52 A30 30 0 0 1 100 52 V84 Z" fill="#ef4444" stroke="#fecaca" stroke-width="3"/>
+      <rect x="28" y="84" width="84" height="14" rx="5" fill="#7f1d1d"/>
+      <line x1="70" y1="6" x2="70" y2="18" stroke="#fca5a5" stroke-width="4"/>
+      <line x1="20" y1="30" x2="32" y2="38" stroke="#fca5a5" stroke-width="4"/>
+      <line x1="120" y1="30" x2="108" y2="38" stroke="#fca5a5" stroke-width="4"/>
+      <text x="70" y="115" fill="#fca5a5" font-size="11" font-weight="900" text-anchor="middle">🚨 情報漏洩アラート</text>
+    </svg>`
+  };
+  return map[kind] || map.intro;
+}
+
+/* ============================================================================
+   7. ゲーム状態管理＆UIロジック
+   ============================================================================ */
+let state = {
+  stdId: "MATRIX",
+  idx: 0,
+  score: 0,
+  combo: 0,
+  perfectCount: 0,
+  leakCount: 0,
+  totalDamages: 0,
+  timeLeft: 60,
+  timerId: null,
+  pick: { level: null, cloud: null, ai: null },
+  history: []
+};
+
+function initStartScreen() {
+  renderMedia("startMediaStage", "intro", getSceneSvg("intro"));
+  const grid = document.getElementById("stdSelector");
+  grid.innerHTML = "";
+  Object.values(STANDARDS).forEach(std => {
+    const btn = document.createElement("button");
+    btn.className = "std-card" + (std.id === state.stdId ? " selected" : "");
+    btn.innerHTML = `<div class="std-title"><span>${std.name}</span><span class="std-badge">${std.badge}</span></div><div class="std-desc">${std.desc}</div>`;
+    btn.onclick = () => {
+      playSfx("click");
+      state.stdId = std.id;
+      document.querySelectorAll(".std-card").forEach(c => c.classList.remove("selected"));
+      btn.classList.add("selected");
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function startGame() {
+  playSfx("click");
+  state.idx = 0; state.score = 0; state.combo = 0;
+  state.perfectCount = 0; state.leakCount = 0; state.totalDamages = 0;
+  state.history = [];
+  document.getElementById("screenStart").classList.add("hidden");
+  document.getElementById("screenResult").classList.add("hidden");
+  document.getElementById("screenQuiz").classList.remove("hidden");
+  loadQuestion();
+}
+
+function loadQuestion() {
+  clearInterval(state.timerId);
+  const sc = SCENARIOS[state.idx];
+  const std = STANDARDS[state.stdId];
+  const ans = sc.answers[state.stdId];
+
+  state.pick = { level: null, cloud: null, ai: null };
+  state.timeLeft = 60;
+
+  document.getElementById("hudQ").textContent = `${state.idx + 1} / ${SCENARIOS.length}`;
+  document.getElementById("hudScore").textContent = `${state.score} pt`;
+  document.getElementById("hudCombo").textContent = `${state.combo} 🔥`;
+  const tEl = document.getElementById("hudTimer");
+  tEl.textContent = `${state.timeLeft} 秒`;
+  tEl.classList.remove("danger");
+  document.getElementById("progressBar").style.width = `${(state.idx / SCENARIOS.length) * 100}%`;
+
+  document.getElementById("caseStdBadge").textContent = std.name;
+  document.getElementById("caseCatBadge").textContent = sc.category;
+  document.getElementById("caseTitle").textContent = `CASE ${sc.id}：${sc.title}`;
+  document.getElementById("caseBody").textContent = sc.body;
+  document.getElementById("targetCloud").textContent = ans.cloudTarget;
+  document.getElementById("targetAI").textContent = ans.aiTarget;
+
+  document.getElementById("quizMediaStage").innerHTML = getSceneSvg(sc.icon);
+  document.getElementById("feedbackArea").classList.add("hidden");
+  document.getElementById("btnJudge").disabled = true;
+  document.getElementById("btnJudge").classList.remove("hidden");
+
+  // Render Step 1
+  const s1 = document.getElementById("step1Opts"); s1.innerHTML = "";
+  std.levels.forEach(lv => {
+    const b = document.createElement("button");
+    b.className = "opt-btn";
+    b.innerHTML = `${lv.label}<span class="opt-sub">${lv.sub}</span>`;
+    b.onclick = () => selectPick("level", lv.id, s1, b, "active");
+    s1.appendChild(b);
+  });
+
+  // Render Step 2 & 3
+  [["step2Opts", "cloud"], ["step3Opts", "ai"]].forEach(([id, key]) => {
+    const wrap = document.getElementById(id); wrap.innerHTML = "";
+    ACTION_OPTS.forEach(op => {
+      const b = document.createElement("button");
+      b.className = "opt-btn";
+      b.innerHTML = `${op.label}<span class="opt-sub">${op.sub}</span>`;
+      b.onclick = () => selectPick(key, op.id, wrap, b, op.cls);
+      wrap.appendChild(b);
+    });
+  });
+
+  state.timerId = setInterval(() => {
+    state.timeLeft--;
+    tEl.textContent = `${state.timeLeft} 秒`;
+    if (state.timeLeft <= 10) tEl.classList.add("danger");
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerId);
+      judgeAnswer(true);
+    }
+  }, 1000);
+}
+
+function selectPick(key, val, container, btn, activeCls) {
+  playSfx("click");
+  state.pick[key] = val;
+  container.querySelectorAll(".opt-btn").forEach(b => b.className = "opt-btn");
+  btn.classList.add(activeCls);
+  const ready = state.pick.level && state.pick.cloud && state.pick.ai;
+  document.getElementById("btnJudge").disabled = !ready;
+}
+
+function labelOfLevel(stdId, lvId) {
+  const f = STANDARDS[stdId].levels.find(x => x.id === lvId);
+  return f ? f.label : "未選択";
+}
+function labelOfAct(actId) {
+  const f = ACTION_OPTS.find(x => x.id === actId);
+  return f ? f.label : "未選択";
+}
+
+function judgeAnswer(isTimeout = false) {
+  clearInterval(state.timerId);
+  const sc = SCENARIOS[state.idx];
+  const ans = sc.answers[state.stdId];
+
+  const okLv = state.pick.level === ans.level;
+  const okCl = state.pick.cloud === ans.cloud;
+  const okAi = state.pick.ai === ans.ai;
+  const isPerfect = okLv && okCl && okAi;
+
+  // 重大漏洩判定：禁止(deny)なのに利用可(allow)または条件付き可(cond)を選択した場合
+  const leakCloud = (ans.cloud === "deny" && (state.pick.cloud === "allow" || state.pick.cloud === "cond"));
+  const leakAi = (ans.ai === "deny" && (state.pick.ai === "allow" || state.pick.ai === "cond"));
+  const isFatalLeak = (leakCloud || leakAi) && sc.penalty.damagesVal > 0;
+
+  let earned = (okLv ? 40 : 0) + (okCl ? 30 : 0) + (okAi ? 30 : 0);
+  let speedBonus = isPerfect ? Math.round((state.timeLeft / 60) * 20) : 0;
+  let comboBonus = 0;
+
+  if (isPerfect) {
+    state.combo++;
+    state.perfectCount++;
+    comboBonus = state.combo >= 2 ? (state.combo - 1) * 15 : 0;
+    earned += speedBonus + comboBonus;
+    playSfx("perfect");
+    launchConfetti(45);
+  } else if (isFatalLeak) {
+    state.combo = 0;
+    state.leakCount++;
+    state.totalDamages += sc.penalty.damagesVal;
+    earned = earned - 60;
+    playSfx("leak");
+    document.body.classList.remove("emergency-flash");
+    void document.body.offsetWidth;
+    document.body.classList.add("emergency-flash");
+  } else {
+    state.combo = 0;
+    playSfx("partial");
+  }
+
+  state.score = Math.max(0, state.score + earned);
+  document.getElementById("hudScore").textContent = `${state.score} pt`;
+  document.getElementById("hudCombo").textContent = `${state.combo} 🔥`;
+  document.getElementById("btnJudge").classList.add("hidden");
+
+  // Disable option buttons after judging
+  document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true);
+
+  const fb = document.getElementById("feedbackArea");
+  fb.className = "feedback-card " + (isPerfect ? "is-perfect" : isFatalLeak ? "is-leak" : "is-partial");
+
+  document.getElementById("fbTitle").textContent = isTimeout
+    ? "⏱️ タイムアップ！判定結果"
+    : isPerfect
+      ? `🎉 パーフェクトジャッジ！（スピード+${speedBonus} / コンボ+${comboBonus}）`
+      : isFatalLeak
+        ? "🚨 重大インシデント発生！禁止操作を許可してしまいました（-60ptペナルティ）"
+        : "⚠️ 惜しい！一部判定にズレあり（過剰防御または区分誤り）";
+
+  document.getElementById("fbScore").textContent = (earned >= 0 ? `+${earned}` : `${earned}`) + " pt";
+
+  if (isPerfect) renderMedia("fbMediaStage", "perfect", getSceneSvg("fb_perfect"));
+  else if (isFatalLeak) renderMedia("fbMediaStage", "leak", getSceneSvg("fb_leak"));
+  else renderMedia("fbMediaStage", "partial", getSceneSvg("fb_partial"));
+
+  document.getElementById("ansCompare").innerHTML = `
+    <div class="ans-cell ${okLv ? "ok" : "ng"}"><b>機密区分 ${okLv ? "○" : "×"}</b><br>あなた: ${labelOfLevel(state.stdId, state.pick.level)}<br>正解: <b>${labelOfLevel(state.stdId, ans.level)}</b></div>
+    <div class="ans-cell ${okCl ? "ok" : "ng"}"><b>クラウド保存 ${okCl ? "○" : "×"}</b><br>あなた: ${labelOfAct(state.pick.cloud)}<br>正解: <b>${labelOfAct(ans.cloud)}</b></div>
+    <div class="ans-cell ${okAi ? "ok" : "ng"}"><b>生成AI投入 ${okAi ? "○" : "×"}</b><br>あなた: ${labelOfAct(state.pick.ai)}<br>正解: <b>${labelOfAct(ans.ai)}</b></div>
+  `;
+  document.getElementById("ruleExp").innerHTML = `<strong>📖 判定の根拠（${STANDARDS[state.stdId].name}）</strong><br>${ans.exp}`;
+
+  const penBox = document.getElementById("penaltyBox");
+  if (isFatalLeak) {
+    penBox.classList.remove("hidden");
+    document.getElementById("penaltyGrid").innerHTML = `
+      <div class="pen-item"><strong>💰 想定賠償金・損害規模</strong>${sc.penalty.damages}</div>
+      <div class="pen-item"><strong>⚖️ 刑事罰・法令違反リスク</strong>${sc.penalty.criminal}</div>
+      <div class="pen-item"><strong>🏛️ 懲戒処分・行政対応</strong>${sc.penalty.discipline}</div>
+    `;
+  } else {
+    penBox.classList.add("hidden");
+  }
+
+  state.history.push({ id: sc.id, title: sc.title, status: isPerfect ? "perfect" : isFatalLeak ? "leak" : "partial", earned });
+  document.getElementById("btnNext").textContent = (state.idx === SCENARIOS.length - 1) ? "🏆 最終結果を見る ➔" : "次のケースへ ➔";
+  fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showResult() {
+  document.getElementById("screenQuiz").classList.add("hidden");
+  document.getElementById("screenResult").classList.remove("hidden");
+  document.getElementById("progressBar").style.width = "100%";
+
+  const name = document.getElementById("playerName").value.trim() || "チャレンジャー";
+  const role = document.getElementById("playerRole").value;
+  document.getElementById("resMeta").textContent = `${STANDARDS[state.stdId].name} ／ ${role}：${name} さんの結果`;
+
+  let rank = "D", title = "🚨 緊急セキュリティ再研修レベル", comment = "重大な情報漏洩につながる誤判断が多発しました。実際の臨床・研究現場でインシデントを起こす前に、早見表を復習して再挑戦しましょう！";
+  if (state.score >= 1050 && state.leakCount === 0) {
+    rank = "S"; title = "👑 医療情報CISOマスター（無事故・神判断）";
+    comment = "完璧なリスク感覚と業務活用力のバランスです！機密情報漏洩ゼロで、医療DXとAI利活用を安全にリードできるトップクラスの実力です。";
+  } else if (state.score >= 820 && state.leakCount <= 1) {
+    rank = "A"; title = "🛡️ 指導医・主任級セキュリティリーダー";
+    comment = "高い基準理解を備えています。細かい例外条件（研修・承認・個人情報の列の扱いなど）を押さえれば完全制覇目前です！";
+  } else if (state.score >= 600) {
+    rank = "B"; title = "📋 現場実務レベル（もう一歩で安全圏）";
+    comment = "基礎は身についていますが、基準特有の境界線（時間経過による区分変化や学習オフAIの例外）で失点がありました。";
+  } else if (state.score >= 380) {
+    rank = "C"; title = "⚠️ ヒヤリハット注意報（要復習）";
+    comment = "「学習オフだから大丈夫」「氏名を消したから匿名」などの思い込みがリスクを招きました。解説を見直してリベンジしましょう！";
+  }
+
+  document.getElementById("resRank").textContent = `RANK ${rank}`;
+  document.getElementById("resTitle").textContent = title;
+  document.getElementById("resComment").textContent = comment;
+  document.getElementById("resScore").textContent = `${state.score} pt`;
+  document.getElementById("resPerfect").textContent = `${state.perfectCount} / ${SCENARIOS.length}`;
+  document.getElementById("resLeaks").textContent = `${state.leakCount} 回`;
+  document.getElementById("resDamages").textContent = state.totalDamages > 0 ? `約 ${state.totalDamages.toLocaleString()} 万円` : "0 円（完全防御！）";
+
+  if (rank === "S" || rank === "A") {
+    playSfx("fanfare");
+    launchConfetti(120);
+    renderMedia("resultMediaStage", "rankS", getSceneSvg("fb_perfect"));
+  } else {
+    renderMedia("resultMediaStage", "rankLow", getSceneSvg("fb_leak"));
+  }
+
+  const list = document.getElementById("reviewList");
+  list.innerHTML = state.history.map(h => `
+    <div class="review-row ${h.status}">
+      <span><b>CASE ${h.id}</b>：${h.title}</span>
+      <span style="font-weight:800;white-space:nowrap;">${h.status === "perfect" ? "✅ 完全正解" : h.status === "leak" ? "🚨 重大漏洩" : "⚠️ 一部誤り"} (${h.earned >= 0 ? "+" : ""}${h.earned}pt)</span>
+    </div>
+  `).join("");
+}
+
+// Event Bindings
+document.getElementById("btnStart").onclick = startGame;
+document.getElementById("btnJudge").onclick = () => judgeAnswer(false);
+document.getElementById("btnNext").onclick = () => {
+  playSfx("click");
+  if (state.idx < SCENARIOS.length - 1) { state.idx++; loadQuestion(); }
+  else showResult();
+};
+document.getElementById("btnRetrySame").onclick = startGame;
+document.getElementById("btnBackTop").onclick = () => {
+  playSfx("click");
+  document.getElementById("screenResult").classList.add("hidden");
+  document.getElementById("screenStart").classList.remove("hidden");
+};
+document.getElementById("btnMute").onclick = (e) => {
+  isMuted = !isMuted;
+  e.target.textContent = isMuted ? "🔇 効果音 OFF" : "🔊 効果音 ON";
+};
+document.getElementById("btnRef").onclick = () => {
+  const std = STANDARDS[state.stdId];
+  document.getElementById("refModalTitle").textContent = `📋 ${std.name} 早見表`;
+  document.getElementById("refModalContent").innerHTML = std.refHtml;
+  document.getElementById("refModal").classList.remove("hidden");
+};
+document.getElementById("btnCloseRef").onclick = () => document.getElementById("refModal").classList.add("hidden");
+
+initStartScreen();
+</script>
+</body>
+</html>
